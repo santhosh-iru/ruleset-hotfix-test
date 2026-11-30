@@ -1,0 +1,12 @@
+name: Approval test
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment: approval-test
+    steps:
+      - run: echo "build job ran"; sleep 20
+  flag:
+    needs: build
+    uses: ./.github/workflows/approval-flag.yml
+    secrets: inherit

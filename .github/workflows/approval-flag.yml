@@ -1,0 +1,10 @@
+name: Approval flag
+on: workflow_call
+jobs:
+  flag:
+    runs-on: ubuntu-latest
+    environment: approval-test
+    steps:
+      - env:
+          S: ${{ secrets.TEST_SECRET }}
+        run: 'if [ -n "$S" ]; then echo "secret present"; else echo "secret EMPTY"; fi'
