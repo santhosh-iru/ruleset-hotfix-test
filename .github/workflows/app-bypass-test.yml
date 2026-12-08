@@ -32,7 +32,7 @@ jobs:
           git fetch -q --tags origin
           BASE=$(git rev-parse 'v1.0^{commit}')
           case "$OP" in
-            info) echo "slug=$SLUG" ;;
+            info) echo "slug=$SLUG"; gh api "/apps/$SLUG" --jq "\"app_id=\\(.id)\"" ;;
             create-branch) git push origin "$BASE:refs/heads/hotfix/$NAME" ;;
             create-branch-commit)
               git checkout -q -b t "$BASE"; echo "unreviewed" > app.txt; git add app.txt; git commit -q -m "app unreviewed commit"
