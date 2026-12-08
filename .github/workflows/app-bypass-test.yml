@@ -1,0 +1,46 @@
+name: App bypass test
+on:
+  workflow_dispatch:
+    inputs:
+      op: {description: "info|create-branch|create-branch-commit|create-branch-api|push-existing|create-tag", required: true}
+      name: {description: "Branch or tag name to create", required: false, default: ""}
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          client-id: ${{ vars.TEST_APP_CLIENT_ID }}
+          private-key: ${{ secrets.TEST_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ steps.app.outputs.token }}
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          OP: ${{ inputs.op }}
+          NAME: ${{ inputs.name }}
+          SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          set -x
+          echo "app slug: $SLUG"
+          git config user.name "app bypass test"
+          git config user.email "app-test@example.invalid"
+          git fetch -q --tags origin
+          BASE=$(git rev-parse 'v1.0^{commit}')
+          case "$OP" in
+            info) echo "slug=$SLUG" ;;
+            create-branch) git push origin "$BASE:refs/heads/hotfix/$NAME" ;;
+            create-branch-commit)
+              git checkout -q -b t "$BASE"; echo "unreviewed" > app.txt; git add app.txt; git commit -q -m "app unreviewed commit"
+              git push origin "HEAD:refs/heads/hotfix/$NAME" ;;
+            create-branch-api) gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/hotfix/$NAME" -f sha="$BASE" ;;
+            push-existing)
+              git checkout -q -b t origin/hotfix/test-c; echo "direct" > app2.txt; git add app2.txt; git commit -q -m "app direct push"
+              git push origin "HEAD:refs/heads/hotfix/test-c" ;;
+            create-tag) git push origin "$BASE:refs/tags/$NAME" ;;
+            *) echo "unknown op"; exit 2 ;;
+          esac
